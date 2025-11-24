@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <!-- 引入 Element-UI 样式 -->
+    <link rel="stylesheet" href="../static/element-ui/lib/theme-chalk/index.css">
+    <!-- 引入 Vue -->
+    <script src="../static/js/vue.js"></script>
+    <!-- 引入 Element-UI -->
+    <script src="../static/element-ui/lib/index.js"></script>
+    <!-- 引入 Axios -->
+    <script src="../static/axios/dist/axios.js" type="text/javascript"></script>
+    <!-- 引入 echarts -->
+    <script src="../static/js/echarts-5.3.3.js"></script>
+</head>
+
+<body>
+    <!-- 为 vue.js 的对象创建一个容器，只有在这个容器中的代码内容，才可以使用 vue.js 对象中的内容，不在容器中无效-->
+    <div id="app">
+        <!-- 定义一共展示柱状图的图像 float:left用于将两个图显示在一行-->
+        <div id="bar" style="height: 500px; width: 46%; float:left"></div>
+        <!-- 定义一共展示饼图的图像 -->
+        <div id="pie" style="height: 500px; width: 46%; float:left"></div>
+        <!-- 清除浮动 -->
+        <div style="clear:both"></div>
+    </div>
+    <!-- 通过 JavaScript 代码创建 vue.js 对象-->
+    <script>
+        // 创建 vue 对象
+        new Vue({
+            // el 属性，绑定作用域
+            el: '#app',
+            // data 属性，定义变量
+            data() {
+                return {
+                    serverUrl: "http://127.0.0.1:8777/"
+                }
+            },
+            // methods 属性，定义函数
+            methods: {
+                loadBar() { //用来编写实现柱状图的代码 这个需要被调用 一般情况直接在mounted里面调用
+                    let _this = this;
+                    // 初始化展示柱状图的容器
+                    let myChart = echarts.init(document.getElementById('bar'));
+                    //设置绘制柱状图的代码  --加上let 定义变量的标识符
+                    // 发送请求，获取数据
+                    axios({
+                        url: this.serverUrl + "loadBar/",
+                        method: "get"
+                    }).then(res => {
+                        let option = {
+                            xAxis: {
+                                type: 'category',
+                                data: res.data.data.xData,
+                            },
+                            yAxis: {
+                                type: 'value'
+                            },
+                            series: [
+                                {
+                                    data: res.data.data.yData,
+                                    type: 'bar'
+                                }
+                            ]
+                        };
+                        // 绘制柱状图在容器
+                        myChart.setOption(option);
+                        //绘制柱状图在容器中，自适应窗口变化
+                        window.addEventListener('resize', function () {
+                            myChart.resize();
+                        });
+                    }).catch(error => {
+                        console.log(error);
+                        this.$message.error("柱状图加载失败！");
+                    })
+                },
+                loadPie() {  //生成饼状图
+                    let _this = this;
+                    // 初始化展示柱状图的容器
+                    let myChart = echarts.init(document.getElementById('pie'));
+                    axios({
+                        url: this.serverUrl + "loadPie/",
+                        method: "get"
+                    }).then(res => {
+                        let option = {
+                            legend: {
+                                top: 'bottom'
+                            },
+                            toolbox: {
+                                show: true,
+                                feature: {
+                                    mark: { show: true },
+                                    dataView: { show: true, readOnly: false },
+                                    restore: { show: true },
+                                    saveAsImage: { show: true }
+                                }
+                            },
+                            series: [
+                                {
+                                    name: 'Nightingale Chart',
+                                    type: 'pie',
+                                    radius: [50, 250],
+                                    center: ['50%', '50%'],
+                                    roseType: 'area',
+                                    itemStyle: {
+                                        borderRadius: 8
+                                    },
+                                    data: res.data.data
+                                }
+                            ]
+                        };
+                        myChart.setOption(option);
+                        // 自适应窗口大小
+                        window.addEventListener('resize', function () {
+                            myChart.resize();
+                        });
+                    }).catch(error => {
+                        console.log(error);
+                        this.$message.error("饼状图加载失败！");
+                    });
+                }
+            },
+            mounted() {
+                this.loadBar();
+                this.loadPie();
+            }
+        });
+    </script>
+</body>
+</html>

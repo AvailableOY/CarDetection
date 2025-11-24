@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>检测记录</title>
+    <!-- 引入 Element-UI 样式 -->
+    <link rel="stylesheet" href="../static/element-ui/lib/theme-chalk/index.css">
+    <!-- 引入 Vue -->
+    <script src="../static/js/vue.js"></script>
+    <!-- 引入 Element-UI -->
+    <script src="../static/element-ui/lib/index.js"></script>
+    <!-- 引入 Axios -->
+    <script src="../static/axios/dist/axios.js" type="text/javascript"></script>
+</head>
+
+<body>
+    <!-- 为 vue.js 的对象创建一个容器，只有在这个容器中的代码内容，才可以使用 vue.js 对象中的内容，不在容器中无效-->
+    <div id="app">
+        <!-- 
+        el-table 表格    ------ element-ui 中的表格 重要属性是data 绑定展示的数据遍历数组类型
+        el-table-column 表格列 
+        prop绑定在data属性绑定的变量中的数据key
+        label 标题属性
+        width 列宽度  最后一个不设置就是剩余的宽度
+        align 对齐方式   cunter 表示居中显示
+        -->
+        <el-table :data="tableData" stripe style="width: 100%">
+            <el-table-column prop="recordId" label="ID" width="50">
+            </el-table-column>
+            <el-table-column prop="orginUrl" label="原图" width="260">
+                <!-- 使用img标签显示内容 需要使用el-table中的scope来实现，
+                scope是一个对象，row属性就是当前这一行的数据的全部内容
+                如果用sope.row.orgialUrl就可以得到当前行的原图地址 -->
+                <template slot-scope="scope">
+                    <img :src="serverURL + scope.row.orginUrl" width="250" height="150">
+                </template>
+            </el-table-column>
+            <el-table-column prop="resultUrl" label="结果" width="260">
+                <template slot-scope="scope">
+                    <img :src="serverURL + scope.row.resultUrl" width="250" height="150">
+                </template>
+            </el-table-column>
+            <el-table-column prop="conf" label="平均置信度" width="100"></el-table-column>
+            <el-table-column prop="result" label="类别信息" width="300"></el-table-column>
+            <el-table-column prop="username" label="检测人员" width="100"></el-table-column>
+            <el-table-column prop="createTime" label="检测时间" align="center"></el-table-column>
+        </el-table>
+        <!-- 分页
+            @size-change 每页显示条数改变时触发  默认传递newSize过去
+            @current-change 当前页码改变时触发  默认传递newPage过去
+            :current-page="currentPage4" 当前页码
+            :page-sizes="[100, 200, 300, 400]" 每页显示条数选项
+            :page-size="100" 每页显示条数 
+            :layout="total, sizes, prev, pager, next, jumper" 显示哪些组件
+            :total="400" 总条数
+        -->
+        <center>
+            <div class="block">
+                <el-pagination @size-change="handleSizeChange" @current-change="handleCurrentChange"
+                    :current-page="page" :page-sizes="[2, 5, 10, 20]" :page-size="100"
+                    layout="total, sizes, prev, pager, next, jumper" :total="400">
+                </el-pagination>
+            </div>
+        </center>
+    </div>
+    <!-- 通过 JavaScript 代码创建 vue.js 对象-->
+    <script>
+        // 创建 vue 对象
+        new Vue({
+            // el 属性，绑定作用域
+            el: '#app',
+            // data 属性，定义变量
+            data() {
+                return {
+                    serverURL: "http://127.0.0.1:8777/",
+                    page: 1,  // 当前页码 默认第一页
+                    size: 2,  // 每页显示条数 默认每页显示2条
+                    tableData: [
+
+                    ],
+                    total: 0, // 总条数
+                }
+            },
+            // methods 属性，定义函数
+            methods: {
+                // 加载表格数据
+                loadTableData() {
+                    axios({
+                        url: this.serverURL + "findData",
+                        method: "get",
+                        params: { //使用get请求params传给服务器 键值对格式
+                            page: this.page,
+                            size: this.size
+                        },
+                    }).then(res => {
+                        console.log(res.data);
+                        // console.log(res.data.data.DataList);
+                        this.tableData = res.data.data.dataList;
+                        this.total = res.data.data.total;
+                    }).catch(error => {
+                        console.log(error);
+                    });
+                },
+                handleSizeChange(val) {
+                    // 修改默认的size参数
+                    this.size = val;
+                    // 重新加载表格数据
+                    this.loadTableData();
+                },
+                handleCurrentChange(val) {
+                    // 修改默认的page参数
+                    this.page = val;
+                    // 重新加载表格数据
+                    this.loadTableData();
+                },
+            },
+            // mounted 属性，定义页面加载完成后执行的函数
+            mounted() {
+                // 打开页面就换展示内容
+                this.loadTableData();
+            }
+        });
+    </script>
+</body>
+
+</html>
